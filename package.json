@@ -12,7 +12,7 @@
 		"start:tiktok": "pnpm --filter @tanlabs/tiktok-gateway start",
 		"build": "pnpm --filter @tanlabs/game build",
 		"check": "pnpm --filter @tanlabs/tiktok-gateway check && pnpm --filter @tanlabs/game check",
-		"deploy": "pnpm --filter @tanlabs/game deploy",
+		"deploy": "pnpm --filter @tanlabs/game run deploy",
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",

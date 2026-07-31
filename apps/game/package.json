@@ -7,7 +7,7 @@
 		"dev": "vite",
 		"build": "tsc -b && vite build",
 		"check": "tsc -b && vite build && wrangler deploy --dry-run",
-		"deploy": "wrangler deploy",
+		"deploy": "wrangler deploy && wrangler d1 migrations apply DB --remote",
 		"preview": "pnpm build && vite preview",
 		"cf-typegen": "wrangler types",
 		"db:migrate:local": "wrangler d1 migrations apply tanlabs-fish-db --local"

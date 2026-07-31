@@ -8,6 +8,12 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
+	"routes": [
+		{
+			"pattern": "tanlabs-live-fish.nikinpham.com",
+			"custom_domain": true
+		}
+	],
 	"assets": {
 		"directory": "./dist/client",
 		"not_found_handling": "single-page-application"

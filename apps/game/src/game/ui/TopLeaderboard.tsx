@@ -2,14 +2,15 @@ import "@/game/ui/styles/top-leaderboard.css";
 import type { Fish, NormalizedPanelPosition } from "@tanlabs/types";
 import {
 	type PointerEvent as ReactPointerEvent,
+	useCallback,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { formatBoardScore } from "./format-board-score";
 import {
 	fishesBoardSignature,
-	type RankedLeaderboardEntry,
 	topLeaderboardFromFishes,
 } from "./leaderboard-model";
 import {
@@ -53,18 +54,13 @@ export function TopLeaderboard({
 	onLayoutChange,
 }: TopLeaderboardProps) {
 	// Score fingerprint: skip top-N rebuild when HUD tick only moved positions.
-	const boardCacheRef = useRef<{
-		sig: string;
-		ranked: RankedLeaderboardEntry[];
-	}>({ sig: "", ranked: [] });
 	const boardSig = fishesBoardSignature(fishes);
-	if (boardSig !== boardCacheRef.current.sig) {
-		boardCacheRef.current = {
-			sig: boardSig,
-			ranked: topLeaderboardFromFishes(fishes),
-		};
-	}
-	const ranked = boardCacheRef.current.ranked;
+	const ranked = useMemo(
+		() => topLeaderboardFromFishes(fishes),
+		// Intentionally keyed by score signature, not fishes object identity.
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- boardSig
+		[boardSig],
+	);
 	const panelRef = useRef<HTMLElement>(null);
 	const rowsRef = useRef(new Map<string, HTMLLIElement>());
 	const expRefs = useRef(new Map<string, HTMLElement>());
@@ -93,7 +89,7 @@ export function TopLeaderboard({
 		setPosition(next);
 	};
 
-	const applyRemoteLayout = () => {
+	const applyRemoteLayout = useCallback(() => {
 		const panel = panelRef.current;
 		if (!panel || draggingRef.current) return;
 		commitPosition(
@@ -103,7 +99,7 @@ export function TopLeaderboard({
 				containerSize(panel),
 			),
 		);
-	};
+	}, [layout]);
 
 	const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
 		if (event.button !== 0) return;
@@ -175,14 +171,14 @@ export function TopLeaderboard({
 
 	useLayoutEffect(() => {
 		applyRemoteLayout();
-	}, [layout.nx, layout.ny]);
+	}, [applyRemoteLayout]);
 
 	useLayoutEffect(() => {
 		const handleResize = () => applyRemoteLayout();
 		handleResize();
 		window.addEventListener("resize", handleResize);
 		return () => window.removeEventListener("resize", handleResize);
-	}, [layout.nx, layout.ny]);
+	}, [applyRemoteLayout]);
 
 	useLayoutEffect(() => {
 		const nextPositions = new Map<string, number>();

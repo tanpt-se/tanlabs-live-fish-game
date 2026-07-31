@@ -1,8 +1,4 @@
 import { useLiveSession } from "@/game/systems/session/live-session";
-import {
-	setShowToastSetting,
-	useShowToastSetting,
-} from "@/game/ui/toast-setting";
 import "@/scenes/admin/styles/admin-page.css";
 import type { AdminCommand } from "@tanlabs/types";
 import { useEffect, useState } from "react";
@@ -39,6 +35,7 @@ export function AdminPage({ version }: AdminPageProps) {
 		adminAuthenticated,
 		loginAdmin,
 		logoutAdmin,
+		setUiVisibility,
 	} = useLiveSession();
 	const [username, setUsername] = useState("");
 	const [commentText, setCommentText] = useState("Let's goooo!");
@@ -47,7 +44,8 @@ export function AdminPage({ version }: AdminPageProps) {
 	const [loginPending, setLoginPending] = useState(false);
 	const [playerFilter, setPlayerFilter] = useState("");
 	const [wallNow, setWallNow] = useState(0);
-	const showToast = useShowToastSetting();
+	const showToast = state.uiLayout?.toastsVisible !== false;
+	const showLeaderboard = state.uiLayout?.leaderboard?.visible !== false;
 	const bloodMoon = state.bloodMoonUntilMs > state.timeMs;
 	const players = Object.values(state.players).sort(
 		(a, b) => b.exp - a.exp || b.kills - a.kills,
@@ -265,16 +263,32 @@ export function AdminPage({ version }: AdminPageProps) {
 								</div>
 								<div>
 									<h3>Display</h3>
-									<label className="admin-page__toggle">
-										<input
-											type="checkbox"
-											checked={showToast}
-											onChange={(event) =>
-												setShowToastSetting(event.target.checked)
-											}
-										/>
-										<span>Show gameplay toast</span>
-									</label>
+									<div className="admin-page__buttons">
+										<label className="admin-page__toggle">
+											<input
+												type="checkbox"
+												checked={showToast}
+												onChange={(event) =>
+													setUiVisibility({
+														toastsVisible: event.target.checked,
+													})
+												}
+											/>
+											<span>Show gameplay toast</span>
+										</label>
+										<label className="admin-page__toggle">
+											<input
+												type="checkbox"
+												checked={showLeaderboard}
+												onChange={(event) =>
+													setUiVisibility({
+														leaderboardVisible: event.target.checked,
+													})
+												}
+											/>
+											<span>Show leaderboard</span>
+										</label>
+									</div>
 								</div>
 							</div>
 						</section>

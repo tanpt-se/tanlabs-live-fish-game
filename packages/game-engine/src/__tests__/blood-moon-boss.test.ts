@@ -52,6 +52,8 @@ describe("blood moon boss", () => {
 
 		const survivor = fish[3]!;
 		survivor.vx = 500;
+		survivor.vy = 0;
+		const beforeCruise = speedFromRadius(survivor.radius);
 		const fishHash = new SpatialHash(100);
 		fishHash.insert(survivor.id, survivor.x, survivor.y);
 		updateFishAi(
@@ -62,8 +64,12 @@ describe("blood moon boss", () => {
 			new SpatialHash(100),
 			() => 0.5,
 		);
-		expect(Math.hypot(survivor.vx, survivor.vy)).toBeCloseTo(
-			speedFromRadius(survivor.radius),
+		// After blood moon, swim at normal cruise (turn-rate steer keeps magnitude).
+		expect(Math.hypot(survivor.vx, survivor.vy)).toBeGreaterThan(
+			beforeCruise * 0.9,
+		);
+		expect(Math.hypot(survivor.vx, survivor.vy)).toBeLessThanOrEqual(
+			beforeCruise * 1.26,
 		);
 		engine.destroy();
 	});

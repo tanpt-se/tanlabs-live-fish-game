@@ -217,6 +217,24 @@ export class GameRoom extends DurableObject<Env> {
 			this.send(ws, { type: "pong" });
 			return;
 		}
+		if (body.type === "setLeaderboardLayout") {
+			const event = parseGameEvent(body);
+			if (!event || event.type !== "setLeaderboardLayout") {
+				this.send(ws, { type: "error", message: "invalid layout" });
+				return;
+			}
+			this.dispatch(event);
+			return;
+		}
+		if (body.type === "setUiVisibility") {
+			const event = parseGameEvent(body);
+			if (!event || event.type !== "setUiVisibility") {
+				this.send(ws, { type: "error", message: "invalid visibility" });
+				return;
+			}
+			this.dispatch(event);
+			return;
+		}
 		this.send(ws, { type: "error", message: "invalid message" });
 	}
 

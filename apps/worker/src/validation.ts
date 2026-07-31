@@ -50,6 +50,11 @@ function integer(value: unknown, min: number, max: number): number | null {
 	return Math.max(min, Math.min(max, Math.floor(value)));
 }
 
+function unit(value: unknown): number | null {
+	if (typeof value !== "number" || !Number.isFinite(value)) return null;
+	return Math.max(0, Math.min(1, value));
+}
+
 function identity(body: Record<string, unknown>) {
 	const playerId = identifier(body.playerId);
 	const username = text(body.username, 48);
@@ -112,6 +117,29 @@ export function parseGameEvent(
 			if (!options.allowTick) return null;
 			const dtMs = integer(body.dtMs, 1, 250);
 			return dtMs == null ? null : { type: "tick", dtMs };
+		}
+		case "setLeaderboardLayout": {
+			const nx = unit(body.nx);
+			const ny = unit(body.ny);
+			return nx != null && ny != null
+				? { type: "setLeaderboardLayout", nx, ny }
+				: null;
+		}
+		case "setUiVisibility": {
+			const leaderboardVisible =
+				typeof body.leaderboardVisible === "boolean"
+					? body.leaderboardVisible
+					: undefined;
+			const toastsVisible =
+				typeof body.toastsVisible === "boolean"
+					? body.toastsVisible
+					: undefined;
+			if (leaderboardVisible == null && toastsVisible == null) return null;
+			return {
+				type: "setUiVisibility",
+				...(leaderboardVisible == null ? {} : { leaderboardVisible }),
+				...(toastsVisible == null ? {} : { toastsVisible }),
+			};
 		}
 		case "admin": {
 			if (!options.allowAdmin) return null;

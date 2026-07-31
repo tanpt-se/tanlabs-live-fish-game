@@ -2,6 +2,7 @@ import type { EvolutionStage } from "@tanlabs/types";
 import Phaser from "phaser";
 import { FISH_ANIM } from "./anim";
 import { fishDisplayTextureKey, fishTextureBaseRadius } from "./draw";
+import { destroyFishNameplate } from "./nameplate";
 import { fishOrientationFromVelocity, type FishFacing } from "./orientation";
 import type { FishImagePool } from "./pool";
 import { createSpineFish, type SpineFish } from "./spine";
@@ -17,10 +18,11 @@ export interface FishVisual {
 	bubble: Phaser.GameObjects.Container | null;
 	bubbleText: string;
 	lastBubbleScale: number;
-	nameplate: Phaser.GameObjects.Container | null;
+	nameplate: Phaser.GameObjects.Image | null;
 	nameLabel: Phaser.GameObjects.Text | null;
 	nameText: string;
 	avatarInitial: Phaser.GameObjects.Text | null;
+	nameTexKey: string;
 	lastNameScale: number;
 	radius: number;
 	stage: EvolutionStage;
@@ -31,6 +33,8 @@ export interface FishVisual {
 	ry: number;
 	rot: number;
 	facing: FishFacing;
+	/** performance.now() when facing last flipped (dwell). */
+	facingFlippedAtMs: number;
 	phase: number;
 	/** Last swim bob offset applied to the sprite. */
 	bob: number;
@@ -106,6 +110,7 @@ export function createFishVisual(
 		nameLabel: null,
 		nameText: "",
 		avatarInitial: null,
+		nameTexKey: "",
 		lastNameScale: 0,
 		radius: displayRadius,
 		stage,
@@ -116,6 +121,7 @@ export function createFishVisual(
 		ry: y,
 		rot: pose.pitch,
 		facing: pose.facing,
+		facingFlippedAtMs: 0,
 		phase: Math.random() * Math.PI * 2,
 		bob: 0,
 		tx: x,
@@ -131,10 +137,7 @@ export function destroyFishVisual(
 ): void {
 	visual.bubble?.destroy(true);
 	visual.bubble = null;
-	visual.nameplate?.destroy(true);
-	visual.nameplate = null;
-	visual.nameLabel = null;
-	visual.avatarInitial = null;
+	destroyFishNameplate(pool.scene.textures, visual);
 	visual.hitbox?.destroy();
 	visual.shield?.destroy(true);
 	visual.shield = null;

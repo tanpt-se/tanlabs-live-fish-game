@@ -18,7 +18,12 @@ export {
 	fishTextureKey,
 	preloadFishArt,
 } from "./draw";
-export { nameplateScale, syncFishNameplate } from "./nameplate";
+export {
+	nameplateScale,
+	nameplateScreenFontPx,
+	nameplateWorldFontPx,
+	syncFishNameplate,
+} from "./nameplate";
 export { FishImagePool } from "./pool";
 export {
 	FISH_SPINE_ENABLED,

@@ -9,13 +9,15 @@ import {
 	fishTextureBaseRadius,
 	STAGE_COLORS,
 } from "./draw";
-import { nameplateScale, syncFishNameplate } from "./nameplate";
+import { nameplateScreenFontPx, syncFishNameplate } from "./nameplate";
 import { fishOrientationFromVelocity } from "./orientation";
 import { createShieldBubble, syncShieldBubble } from "./shield-bubble";
 import { setSpineFishAnimation, setSpineFishSkin } from "./spine";
 import { createFishVisual, destroyFishVisual, type FishVisual } from "./visual";
 
 const reelingFishIds = new Set<string>();
+/** Cached 1/zoom so nameplates skip setScale when camera zoom is unchanged. */
+let lastNameplateInvZoom = Number.NaN;
 
 function isOnScreen(
 	rx: number,
@@ -59,6 +61,8 @@ function applySwimPose(
 	const speed = Math.sqrt(speedSq);
 	const rotBlend = smoothBlend(anim.rotSmooth, dt);
 	if (speedSq > anim.minSpeedSqForTurn) {
+		const now = performance.now();
+		const prevFacing = visual.facing;
 		const pose = fishOrientationFromVelocity(
 			visual.tvx,
 			visual.tvy,
@@ -66,8 +70,14 @@ function applySwimPose(
 			anim.facingSwitchSpeedX,
 			anim.facingSwitchVerticalRatio,
 			anim.maxPitch,
+			{
+				sinceFlipMs: now - visual.facingFlippedAtMs,
+				dwellMs: anim.facingDwellMs,
+				forceMul: anim.facingDwellForceMul,
+			},
 		);
 		visual.facing = pose.facing;
+		if (pose.facing !== prevFacing) visual.facingFlippedAtMs = now;
 		visual.rot = lerpAngle(visual.rot, pose.pitch, rotBlend);
 	}
 
@@ -118,7 +128,10 @@ export function syncFishes(
 	const snapSq = anim.snapDist * anim.snapDist;
 	const reelingIds = collectReelingFishIds(state);
 	const bubbleScale = commentBubbleScale(zoom, viewW, viewH);
-	const nameScale = nameplateScale(zoom, viewW, viewH);
+	const nameFontPx = nameplateScreenFontPx(viewW, viewH);
+	const invZoom = 1 / Math.max(0.05, zoom);
+	const zoomChanged = invZoom !== lastNameplateInvZoom;
+	if (zoomChanged) lastNameplateInvZoom = invZoom;
 
 	for (const id in state.fishes) {
 		const fish = state.fishes[id];
@@ -257,9 +270,13 @@ export function syncFishes(
 		const nameClearance = syncFishNameplate(
 			scene,
 			visual,
+			fish.id,
 			fish.username,
 			fish.level,
-			nameScale,
+			nameFontPx,
+			zoom,
+			invZoom,
+			zoomChanged,
 		);
 
 		if (fish.commentText || visual.bubble) {

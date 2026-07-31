@@ -1,25 +1,49 @@
 import Phaser from "phaser";
-import { FISH_NAME, type FishNameConfig } from "./anim";
+import {
+	FISH_NAME,
+	FISH_NAME_STYLE_REV,
+	type FishNameConfig,
+} from "./anim";
 import { snapWorldToCameraPixel } from "./pixel-snap";
 
-export function nameplateScale(
+/**
+ * On-screen font size in CSS pixels (before camera zoom).
+ * Baked textures are drawn at this size, then counter-scaled by 1/zoom
+ * so the camera does not resample the glyphs while fish move.
+ */
+export function nameplateScreenFontPx(
+	viewW: number,
+	viewH: number,
+	cfg: FishNameConfig = FISH_NAME,
+): number {
+	return Math.round(
+		Phaser.Math.Clamp(
+			Math.min(viewW, viewH) * cfg.viewFrac,
+			cfg.targetPxMin,
+			cfg.targetPxMax,
+		),
+	);
+}
+
+/** @deprecated Use nameplateScreenFontPx + zoom counter-scale. */
+export function nameplateWorldFontPx(
 	cameraZoom: number,
 	viewW: number,
 	viewH: number,
 	cfg: FishNameConfig = FISH_NAME,
 ): number {
 	const zoom = Math.max(0.05, cameraZoom);
-	const viewMin = Math.min(viewW, viewH);
-	const targetPx = Phaser.Math.Clamp(
-		viewMin * cfg.viewFrac,
-		cfg.targetPxMin,
-		cfg.targetPxMax,
-	);
-	return Phaser.Math.Clamp(
-		targetPx / (cfg.fontPx * zoom),
-		cfg.scaleMin,
-		cfg.scaleMax,
-	);
+	return nameplateScreenFontPx(viewW, viewH, cfg) / zoom;
+}
+
+/** @deprecated */
+export function nameplateScale(
+	cameraZoom: number,
+	viewW: number,
+	viewH: number,
+	cfg: FishNameConfig = FISH_NAME,
+): number {
+	return nameplateWorldFontPx(cameraZoom, viewW, viewH, cfg);
 }
 
 function truncateName(name: string, maxChars: number): string {
@@ -30,39 +54,145 @@ function truncateName(name: string, maxChars: number): string {
 }
 
 export interface NameplateHost {
-	nameplate: Phaser.GameObjects.Container | null;
+	/** Baked nameplate sprite (Image), not live Text. */
+	nameplate: Phaser.GameObjects.Image | null;
 	nameLabel: Phaser.GameObjects.Text | null;
 	nameText: string;
 	avatarInitial: Phaser.GameObjects.Text | null;
+	nameTexKey: string;
+	/** Last baked screen font px. */
 	lastNameScale: number;
+	nameStyleRev?: number;
 	rx: number;
 	ry: number;
 	radius: number;
 	bob: number;
 }
 
-function avatarColor(username: string): number {
+function avatarColorCss(username: string): string {
 	let hash = 2166136261;
 	for (const char of username) {
 		hash ^= char.codePointAt(0) ?? 0;
 		hash = Math.imul(hash, 16777619);
 	}
 	const hue = Math.abs(hash) % 360;
-	return Phaser.Display.Color.HSLToColor(hue / 360, 0.72, 0.52).color;
+	return `hsl(${hue} 78% 58%)`;
 }
 
 function avatarInitial(username: string): string {
 	return Array.from(username.trim())[0]?.toLocaleUpperCase() ?? "?";
 }
 
+function releaseNameTexture(
+	textures: Phaser.Textures.TextureManager,
+	key: string,
+): void {
+	if (key && textures.exists(key)) textures.remove(key);
+}
+
+export function destroyFishNameplate(
+	textures: Phaser.Textures.TextureManager,
+	visual: NameplateHost,
+): void {
+	visual.nameplate?.destroy();
+	visual.nameplate = null;
+	releaseNameTexture(textures, visual.nameTexKey);
+	visual.nameTexKey = "";
+	visual.nameText = "";
+	visual.lastNameScale = 0;
+	visual.nameLabel = null;
+	visual.avatarInitial = null;
+}
+
+function bakeNameplate(
+	scene: Phaser.Scene,
+	key: string,
+	display: string,
+	username: string,
+	fontPx: number,
+	cfg: FishNameConfig,
+): { width: number; height: number } {
+	releaseNameTexture(scene.textures, key);
+
+	const avatarR = Math.max(3, Math.round((cfg.avatarRadius / cfg.fontPx) * fontPx));
+	const gap = Math.max(1, Math.round((cfg.avatarGap / cfg.fontPx) * fontPx));
+	const stroke = Math.max(1, Math.round((cfg.strokeThickness / cfg.fontPx) * fontPx));
+	const font = `${cfg.fontStyle} ${fontPx}px ${cfg.fontFamily}`;
+
+	const measure = document.createElement("canvas").getContext("2d");
+	if (!measure) return { width: 1, height: 1 };
+	measure.font = font;
+	const textW = Math.ceil(measure.measureText(display).width);
+	const textH = Math.ceil(fontPx * 1.3);
+	const width = Math.max(textW + stroke * 2, avatarR * 2 + 2) + 2;
+	const height = textH + gap + avatarR * 2 + stroke + 2;
+
+	const canvas = document.createElement("canvas");
+	canvas.width = Math.max(1, width);
+	canvas.height = Math.max(1, height);
+	const ctx = canvas.getContext("2d");
+	if (!ctx) return { width: 1, height: 1 };
+
+	ctx.imageSmoothingEnabled = false;
+	const cx = width / 2;
+	const avatarCy = avatarR + 1;
+	const textBaselineY = height - 2;
+
+	// Avatar disc
+	ctx.beginPath();
+	ctx.arc(cx, avatarCy, avatarR, 0, Math.PI * 2);
+	ctx.fillStyle = avatarColorCss(username);
+	ctx.fill();
+	ctx.lineWidth = Math.max(1, (cfg.avatarStrokeThickness / cfg.fontPx) * fontPx);
+	ctx.strokeStyle = "#ffffff";
+	ctx.stroke();
+
+	// Avatar initial
+	const initial = avatarInitial(username);
+	const initialPx = Math.max(6, Math.round(avatarR * 1.1));
+	ctx.font = `700 ${initialPx}px ${cfg.fontFamily}`;
+	ctx.textAlign = "center";
+	ctx.textBaseline = "middle";
+	ctx.lineWidth = Math.max(1, Math.round(initialPx * 0.18));
+	ctx.strokeStyle = cfg.stroke;
+	ctx.fillStyle = "#ffffff";
+	ctx.strokeText(initial, cx, avatarCy);
+	ctx.fillText(initial, cx, avatarCy);
+
+	// Name label (bottom, origin-like)
+	ctx.font = font;
+	ctx.textAlign = "center";
+	ctx.textBaseline = "bottom";
+	ctx.lineJoin = "round";
+	ctx.lineWidth = stroke;
+	ctx.strokeStyle = cfg.stroke;
+	ctx.fillStyle = cfg.color;
+	ctx.strokeText(display, cx, textBaselineY);
+	ctx.fillText(display, cx, textBaselineY);
+
+	scene.textures.addCanvas(key, canvas);
+	const texture = scene.textures.get(key);
+	texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+	return { width: canvas.width, height: canvas.height };
+}
+
 export function syncFishNameplate(
 	scene: Phaser.Scene,
 	visual: NameplateHost,
+	fishId: string,
 	username: string,
 	level: number,
-	scale: number,
+	screenFontPx: number,
+	cameraZoom: number,
+	/** Precomputed 1/zoom from syncFishes — avoids per-fish divide. */
+	invZoom?: number,
+	/** When false, skip setScale (zoom unchanged this frame). */
+	zoomChanged = true,
 	cfg: FishNameConfig = FISH_NAME,
 ): number {
+	const zoom = Math.max(0.05, cameraZoom);
+	const scale = invZoom ?? 1 / zoom;
+
 	// LOD: skip tiny fish under contain-zoom.
 	if (visual.radius < cfg.lodMinRadius) {
 		if (visual.nameplate?.visible) visual.nameplate.setVisible(false);
@@ -74,76 +204,58 @@ export function syncFishNameplate(
 		safeName,
 		cfg.maxChars,
 	)}`;
+	const fontPx = Math.max(8, Math.round(screenFontPx));
+	const texKey = `fish-name:${fishId}`;
 
-	if (!visual.nameplate || !visual.nameLabel || !visual.avatarInitial) {
-		const label = scene.add
-			.text(0, 0, display, {
-				fontFamily: cfg.fontFamily,
-				fontSize: `${cfg.fontPx}px`,
-				fontStyle: "700",
-				color: cfg.color,
-				align: "center",
-				stroke: cfg.stroke,
-				strokeThickness: cfg.strokeThickness,
-			})
-			.setOrigin(0.5, 1);
-		label.setResolution(
-			Math.min(2, Math.max(1, globalThis.devicePixelRatio || 1)),
-		);
-		label.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-		const avatarY = -label.height - cfg.avatarGap - cfg.avatarRadius;
-		const avatar = scene.add
-			.circle(0, avatarY, cfg.avatarRadius, avatarColor(safeName), 1)
-			.setStrokeStyle(cfg.avatarStrokeThickness, cfg.avatarStroke, 0.95);
-		const initial = scene.add
-			.text(0, avatarY, avatarInitial(safeName), {
-				fontFamily: cfg.fontFamily,
-				fontSize: `${Math.round(cfg.avatarRadius * 1.15)}px`,
-				fontStyle: "800",
-				color: "#ffffff",
-				stroke: cfg.stroke,
-				strokeThickness: 2,
-			})
-			.setOrigin(0.5);
-		initial.setResolution(
-			Math.min(2, Math.max(1, globalThis.devicePixelRatio || 1)),
-		);
-		initial.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-		visual.nameplate = scene.add
-			.container(0, 0, [avatar, initial, label])
-			.setDepth(cfg.depth)
-			.setScale(scale);
-		visual.nameLabel = label;
-		visual.avatarInitial = initial;
-		visual.nameText = display;
-		visual.lastNameScale = scale;
-	} else if (visual.nameText !== display) {
-		visual.nameLabel.setText(display);
-		visual.avatarInitial.setText(avatarInitial(safeName));
-		const avatar = visual.nameplate.list[0];
-		if (avatar instanceof Phaser.GameObjects.Arc) {
-			avatar.setFillStyle(avatarColor(safeName), 1);
+	if (visual.nameStyleRev !== FISH_NAME_STYLE_REV) {
+		destroyFishNameplate(scene.textures, visual);
+	}
+
+	const needsBake =
+		!visual.nameplate ||
+		visual.nameText !== display ||
+		visual.lastNameScale !== fontPx ||
+		visual.nameTexKey !== texKey;
+
+	if (needsBake) {
+		const prevKey = visual.nameTexKey;
+		bakeNameplate(scene, texKey, display, safeName, fontPx, cfg);
+		if (prevKey && prevKey !== texKey) {
+			releaseNameTexture(scene.textures, prevKey);
 		}
+
+		if (!visual.nameplate) {
+			visual.nameplate = scene.add
+				.image(0, 0, texKey)
+				.setOrigin(0.5, 1)
+				.setDepth(cfg.depth);
+		} else {
+			visual.nameplate.setTexture(texKey);
+		}
+		visual.nameTexKey = texKey;
 		visual.nameText = display;
+		visual.lastNameScale = fontPx;
+		visual.nameStyleRev = FISH_NAME_STYLE_REV;
 	}
 
-	if (Math.abs(visual.lastNameScale - scale) > cfg.scaleEpsilon) {
-		visual.nameplate.setScale(scale);
-		visual.lastNameScale = scale;
-	}
+	const plate = visual.nameplate;
+	if (!plate) return 0;
 
-	if (!visual.nameplate.visible) visual.nameplate.setVisible(true);
+	// Counter-scale: bake is screen pixels → cancel camera zoom resampling.
+	if (zoomChanged || needsBake || plate.scaleX !== scale || plate.scaleY !== scale) {
+		plate.setScale(scale);
+	}
+	plate.setAlpha(1);
+	if (!plate.visible) plate.setVisible(true);
+
 	const camera = scene.cameras.main;
-	const y =
-		visual.ry + visual.bob - visual.radius - cfg.offsetY * visual.lastNameScale;
-	const x = snapWorldToCameraPixel(visual.rx, camera.worldView.x, camera.zoom);
-	const snappedY = snapWorldToCameraPixel(y, camera.worldView.y, camera.zoom);
-	if (visual.nameplate.x !== x || visual.nameplate.y !== snappedY) {
-		visual.nameplate.setPosition(x, snappedY);
-	}
+	const lift = ((cfg.offsetY / cfg.fontPx) * fontPx) * scale;
+	const worldX = visual.rx;
+	const worldY = visual.ry - visual.radius - lift;
+	const x = snapWorldToCameraPixel(worldX, camera.worldView.x, zoom);
+	const y = snapWorldToCameraPixel(worldY, camera.worldView.y, zoom);
+	if (plate.x !== x || plate.y !== y) plate.setPosition(x, y);
 
-	return (
-		(visual.nameLabel.height + cfg.avatarGap + cfg.avatarRadius * 2 + 4) *
-		visual.lastNameScale
-	);
+	// World-space height for comment bubble clearance.
+	return plate.displayHeight + 4;
 }

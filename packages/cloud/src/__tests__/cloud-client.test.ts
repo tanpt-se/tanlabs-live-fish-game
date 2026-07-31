@@ -57,6 +57,10 @@ describe("cloud clients", () => {
 			paused: false,
 			bloodMoonUntilMs: 0,
 			cameraFocus: null,
+			uiLayout: {
+				leaderboard: { nx: 0, ny: 0, visible: true },
+				toastsVisible: true,
+			},
 			currentEvent: null,
 			eventLog: [],
 		} satisfies GameState;
@@ -115,6 +119,10 @@ describe("cloud clients", () => {
 			paused: false,
 			bloodMoonUntilMs: 0,
 			cameraFocus: null,
+			uiLayout: {
+				leaderboard: { nx: 0, ny: 0, visible: true },
+				toastsVisible: true,
+			},
 			currentEvent: null,
 			eventLog: [],
 		} satisfies GameState;

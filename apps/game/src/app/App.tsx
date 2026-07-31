@@ -20,7 +20,7 @@ export function App() {
 			<LiveSessionProvider>
 				<Suspense fallback={null}>
 					<Routes>
-						<Route path="/" element={<GamePage version={APP_VERSION} />} />
+						<Route path="/" element={<GamePage />} />
 						<Route
 							path="/admin"
 							element={<AdminPage version={APP_VERSION} />}

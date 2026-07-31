@@ -6,6 +6,7 @@ import type {
 	GameState,
 	LeaderboardEntry,
 	Player,
+	UiLayout,
 	WorldConfig,
 } from "@tanlabs/types";
 import {
@@ -20,6 +21,13 @@ import { createRng, randRange } from "./math";
 
 export function allocId(state: GameState, prefix: string): string {
 	return `${prefix}-${state.nextEntityId++}`;
+}
+
+export function defaultUiLayout(): UiLayout {
+	return {
+		leaderboard: { nx: 0, ny: 0, visible: true },
+		toastsVisible: true,
+	};
 }
 
 export function createEmptyState(world?: Partial<WorldConfig>): GameState {
@@ -42,6 +50,7 @@ export function createEmptyState(world?: Partial<WorldConfig>): GameState {
 		paused: false,
 		bloodMoonUntilMs: 0,
 		cameraFocus: null,
+		uiLayout: defaultUiLayout(),
 		currentEvent: null,
 		eventLog: [],
 	};

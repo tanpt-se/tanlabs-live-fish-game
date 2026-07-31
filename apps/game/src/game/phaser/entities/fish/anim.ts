@@ -14,8 +14,11 @@ export const FISH_ANIM = {
 	squash: 0.035,
 	minSpeedSqForTurn: 9,
 	minSpeedSqForInitRot: 16,
-	facingSwitchSpeedX: 18,
-	facingSwitchVerticalRatio: 0.45,
+	facingSwitchSpeedX: 40,
+	facingSwitchVerticalRatio: 0.75,
+	/** Override dwell when |vx| exceeds switch * this. */
+	facingDwellForceMul: 2,
+	facingDwellMs: 250,
 	maxPitch: 0.38,
 	/** Extra margin (× radius) around camera for swim culling. */
 	cullMargin: 3,
@@ -36,28 +39,34 @@ export const FISH_BUBBLE = {
 
 /** Always-on username label above the fish. */
 export const FISH_NAME = {
-	fontPx: 14,
-	viewFrac: 0.022,
-	targetPxMin: 11,
-	targetPxMax: 16,
-	scaleMin: 1.15,
-	scaleMax: 3.2,
+	/** Reference size for stroke/avatar ratios (not the draw size). */
+	fontPx: 12,
+	viewFrac: 0.016,
+	targetPxMin: 10,
+	targetPxMax: 13,
+	/** Clamp world-space font after screenPx / zoom. */
+	worldFontMin: 6,
+	worldFontMax: 36,
 	offsetY: 4,
 	maxChars: 14,
 	depth: 24,
-	color: "#f4fbff",
-	stroke: "#0a2433",
-	strokeThickness: 4,
+	color: "#ffffff",
+	stroke: "#0a1a24",
+	strokeThickness: 3,
 	fontFamily: '"Segoe UI", "Trebuchet MS", sans-serif',
-	avatarRadius: 10,
+	fontStyle: "700",
+	avatarRadius: 12,
 	avatarGap: 3,
 	avatarStroke: 0xffffff,
 	avatarStrokeThickness: 2,
 	/** Hide nameplate when presented radius is below this (LOD). */
-	lodMinRadius: 7,
-	/** Only call setScale when delta exceeds this. */
-	scaleEpsilon: 0.03,
+	lodMinRadius: 6,
+	/** Re-bake threshold for screen font px changes. */
+	scaleEpsilon: 0.75,
 } as const;
+
+/** Bump when nameplate render path changes so live visuals recreate. */
+export const FISH_NAME_STYLE_REV = 7;
 
 export type FishAnimConfig = typeof FISH_ANIM;
 export type FishBubbleConfig = typeof FISH_BUBBLE;

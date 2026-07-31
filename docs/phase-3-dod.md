@@ -18,7 +18,6 @@
 ```bash
 pnpm install
 cp apps/game/.dev.vars.example apps/game/.dev.vars
-pnpm --filter @tanlabs/game db:migrate:local
 pnpm dev
 ```
 

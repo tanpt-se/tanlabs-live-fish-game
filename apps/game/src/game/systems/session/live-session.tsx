@@ -52,6 +52,10 @@ function emptyState(): GameState {
 		paused: false,
 		bloodMoonUntilMs: 0,
 		cameraFocus: null,
+		uiLayout: {
+			leaderboard: { nx: 0, ny: 0, visible: true },
+			toastsVisible: true,
+		},
 		currentEvent: null,
 		eventLog: [],
 	};
@@ -67,6 +71,11 @@ interface LiveSessionValue {
 	mode: "cloud" | "offline";
 	dispatch: (event: GameEvent) => void;
 	admin: (command: AdminCommand, payload?: unknown) => void;
+	setLeaderboardLayout: (nx: number, ny: number) => void;
+	setUiVisibility: (flags: {
+		leaderboardVisible?: boolean;
+		toastsVisible?: boolean;
+	}) => void;
 	liveSocketRunning: boolean;
 	setLiveSocketRunning: (running: boolean) => void;
 	resetConnection: () => void;
@@ -297,6 +306,17 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
 		[adminAuthenticated, api],
 	);
 
+	const setLeaderboardLayout = useCallback((nx: number, ny: number) => {
+		socketRef.current?.send({ type: "setLeaderboardLayout", nx, ny });
+	}, []);
+
+	const setUiVisibility = useCallback(
+		(flags: { leaderboardVisible?: boolean; toastsVisible?: boolean }) => {
+			socketRef.current?.send({ type: "setUiVisibility", ...flags });
+		},
+		[],
+	);
+
 	const setLiveSocketRunning = useCallback(
 		(running: boolean) => {
 			if (!adminAuthenticated) {
@@ -357,6 +377,8 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
 			mode: connected ? "cloud" : "offline",
 			dispatch,
 			admin,
+			setLeaderboardLayout,
+			setUiVisibility,
 			liveSocketRunning,
 			setLiveSocketRunning,
 			resetConnection,
@@ -374,6 +396,8 @@ export function LiveSessionProvider({ children }: { children: ReactNode }) {
 			connected,
 			dispatch,
 			admin,
+			setLeaderboardLayout,
+			setUiVisibility,
 			liveSocketRunning,
 			setLiveSocketRunning,
 			resetConnection,

@@ -185,6 +185,23 @@ export interface WorldConfig {
 	eventLogLimit: number;
 }
 
+/** Fractional position inside the panel's clamp range (0 = min edge, 1 = max). */
+export interface NormalizedPanelPosition {
+	nx: number;
+	ny: number;
+}
+
+export interface LeaderboardLayout extends NormalizedPanelPosition {
+	/** When false, the game overlay hides the board on every client. */
+	visible: boolean;
+}
+
+export interface UiLayout {
+	leaderboard: LeaderboardLayout;
+	/** Gameplay toast stack on the viewer surface. */
+	toastsVisible: boolean;
+}
+
 export interface GameState {
 	nextEntityId: number;
 	timeMs: number;
@@ -204,6 +221,8 @@ export interface GameState {
 	bloodMoonUntilMs: number;
 	/** Spotlight a fish after gift — null when idle. */
 	cameraFocus: CameraFocus | null;
+	/** Shared overlay layout (synced across clients). */
+	uiLayout: UiLayout;
 	currentEvent: string | null;
 	eventLog: GameLogEntry[];
 }
@@ -225,6 +244,12 @@ export type GameEvent =
 	| { type: "follow"; playerId: string; username: string }
 	| { type: "comment"; playerId: string; username: string; text: string }
 	| { type: "share"; playerId: string; username: string }
+	| { type: "setLeaderboardLayout"; nx: number; ny: number }
+	| {
+			type: "setUiVisibility";
+			leaderboardVisible?: boolean;
+			toastsVisible?: boolean;
+	  }
 	| { type: "admin"; command: AdminCommand; payload?: unknown };
 
 export type GameStateListener = (state: Readonly<GameState>) => void;

@@ -15,7 +15,14 @@ export interface GameStateDelta {
 	hooks: RecordDelta<GameState["hooks"][string]>;
 }
 
-export type ClientToServerMessage = { type: "ping" };
+export type ClientToServerMessage =
+	| { type: "ping" }
+	| { type: "setLeaderboardLayout"; nx: number; ny: number }
+	| {
+			type: "setUiVisibility";
+			leaderboardVisible?: boolean;
+			toastsVisible?: boolean;
+	  };
 
 export type ServerToClientMessage =
 	| { type: "hello"; phase: number; roomId: string }
@@ -124,12 +131,22 @@ function cloneRecord<T extends object>(
 }
 
 export function cloneGameStateForDelta(state: GameState): GameState {
+	const uiLayout = state.uiLayout ?? {
+		leaderboard: { nx: 0, ny: 0, visible: true },
+		toastsVisible: true,
+	};
 	return {
 		...state,
 		players: cloneRecord(state.players),
 		fishes: cloneRecord(state.fishes),
 		foods: cloneRecord(state.foods),
 		hooks: cloneRecord(state.hooks),
+		leaderboard: state.leaderboard.map((entry) => ({ ...entry })),
+		eventLog: state.eventLog.map((entry) => ({ ...entry })),
+		uiLayout: {
+			leaderboard: { ...uiLayout.leaderboard },
+			toastsVisible: uiLayout.toastsVisible,
+		},
 	};
 }
 

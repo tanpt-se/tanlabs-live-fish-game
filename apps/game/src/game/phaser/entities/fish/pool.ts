@@ -8,7 +8,7 @@ const MAX_POOL = 32;
  */
 export class FishImagePool {
 	private readonly pool: Phaser.GameObjects.Image[] = [];
-	private readonly scene: Phaser.Scene;
+	readonly scene: Phaser.Scene;
 
 	constructor(scene: Phaser.Scene) {
 		this.scene = scene;

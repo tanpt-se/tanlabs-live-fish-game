@@ -73,6 +73,13 @@ export class OceanScene extends Phaser.Scene {
 	private overviewZoom = 1;
 	private overviewCx = 960;
 	private overviewCy = 540;
+	/** User-adjusted camera center (null = world center). */
+	private userPanCx: number | null = null;
+	private userPanCy: number | null = null;
+	private isPanning = false;
+	private panPointerId: number | null = null;
+	private panLastScreenX = 0;
+	private panLastScreenY = 0;
 	private worldW = 1920;
 	private worldH = 1080;
 	/** Extra sprite scale so fish stay readable when the full tank is contain-fitted. */
@@ -110,12 +117,100 @@ export class OceanScene extends Phaser.Scene {
 		this.hookLineGfx = this.add.graphics().setDepth(5);
 		this.drawOceanBackdrop(this.worldW, this.worldH);
 		this.cameras.main.setBackgroundColor("rgba(0,0,0,0)");
+		this.cameras.main.roundPixels = true;
 
 		this.scale.on("resize", () => {
 			this.fittedWorldKey = "";
 			this.fitCameraToWorld();
 		});
+		this.setupCameraPanInput();
 		this.fitCameraToWorld();
+	}
+
+	/** Drag to pan when the tank is cropped (common on tall phones). */
+	private setupCameraPanInput(): void {
+		this.input.addPointer(2);
+		this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+			if (this.isCameraFocusActive(this.latestState)) return;
+			if (this.isPanning) return;
+			if (!this.canPanCamera()) return;
+			this.isPanning = true;
+			this.panPointerId = pointer.id;
+			this.panLastScreenX = pointer.x;
+			this.panLastScreenY = pointer.y;
+		});
+		this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
+			if (!this.isPanning || pointer.id !== this.panPointerId) return;
+			if (!pointer.isDown) {
+				this.endCameraPan();
+				return;
+			}
+			if (this.isCameraFocusActive(this.latestState)) {
+				this.endCameraPan();
+				return;
+			}
+			const cam = this.cameras.main;
+			const zoom = Math.max(0.05, cam.zoom);
+			const dx = (pointer.x - this.panLastScreenX) / zoom;
+			const dy = (pointer.y - this.panLastScreenY) / zoom;
+			this.panLastScreenX = pointer.x;
+			this.panLastScreenY = pointer.y;
+			if (dx === 0 && dy === 0) return;
+
+			const next = this.clampCameraCenter(
+				this.overviewCx - dx,
+				this.overviewCy - dy,
+			);
+			this.userPanCx = next.x;
+			this.userPanCy = next.y;
+			this.overviewCx = next.x;
+			this.overviewCy = next.y;
+			cam.centerOn(next.x, next.y);
+		});
+		const end = (pointer: Phaser.Input.Pointer) => {
+			if (pointer.id === this.panPointerId) this.endCameraPan();
+		};
+		this.input.on("pointerup", end);
+		this.input.on("pointerupoutside", end);
+		this.input.on("pointercancel", end);
+	}
+
+	private endCameraPan(): void {
+		this.isPanning = false;
+		this.panPointerId = null;
+	}
+
+	private canPanCamera(): boolean {
+		const limits = this.cameraPanLimits();
+		return (
+			limits.maxX - limits.minX > 1 || limits.maxY - limits.minY > 1
+		);
+	}
+
+	private cameraPanLimits(): {
+		minX: number;
+		maxX: number;
+		minY: number;
+		maxY: number;
+	} {
+		const zoom = Math.max(0.05, this.overviewZoom);
+		const viewW = Math.max(1, this.scale.width);
+		const viewH = Math.max(1, this.scale.height);
+		const halfW = viewW / zoom / 2;
+		const halfH = viewH / zoom / 2;
+		const minX = Math.min(halfW, this.worldW / 2);
+		const maxX = Math.max(this.worldW - halfW, this.worldW / 2);
+		const minY = Math.min(halfH, this.worldH / 2);
+		const maxY = Math.max(this.worldH - halfH, this.worldH / 2);
+		return { minX, maxX, minY, maxY };
+	}
+
+	private clampCameraCenter(x: number, y: number): { x: number; y: number } {
+		const { minX, maxX, minY, maxY } = this.cameraPanLimits();
+		return {
+			x: Phaser.Math.Clamp(x, minX, maxX),
+			y: Phaser.Math.Clamp(y, minY, maxY),
+		};
 	}
 
 	private clearBackdrop(): void {
@@ -222,14 +317,20 @@ export class OceanScene extends Phaser.Scene {
 		const heightFit = viewH / worldH;
 		const qZoom = Math.round(heightFit * 1000) / 1000;
 		this.overviewZoom = qZoom;
-		this.overviewCx = worldW / 2;
-		this.overviewCy = worldH / 2;
+		const preferred = this.clampCameraCenter(
+			this.userPanCx ?? worldW / 2,
+			this.userPanCy ?? worldH / 2,
+		);
+		this.overviewCx = preferred.x;
+		this.overviewCy = preferred.y;
+		if (this.userPanCx != null) this.userPanCx = preferred.x;
+		if (this.userPanCy != null) this.userPanCy = preferred.y;
 		this.refreshPresentBoost(viewW, viewH);
 
 		const focusing = this.isCameraFocusActive(this.latestState);
 		if (!focusing) {
 			this.cameras.main.setZoom(qZoom);
-			this.cameras.main.centerOn(worldW / 2, worldH / 2);
+			this.cameras.main.centerOn(preferred.x, preferred.y);
 		}
 		this.layoutBackdrop();
 	}
@@ -290,6 +391,9 @@ export class OceanScene extends Phaser.Scene {
 		cam.setZoom(nextZoom);
 		if (active) {
 			cam.centerOn(targetX, targetY);
+		} else if (this.isPanning) {
+			// Keep the camera under the user's finger; don't fight the drag.
+			cam.centerOn(this.overviewCx, this.overviewCy);
 		} else {
 			const curX = cam.worldView.centerX;
 			const curY = cam.worldView.centerY;
@@ -413,6 +517,9 @@ export class OceanScene extends Phaser.Scene {
 		this.fittedWorldKey = "";
 		this.bloodMoonMix = 0;
 		this.bubbleSpawnInMs = 0;
+		this.endCameraPan();
+		this.userPanCx = null;
+		this.userPanCy = null;
 	}
 }
 
@@ -443,7 +550,7 @@ export function createPhaserGame(
 		height,
 		backgroundColor: "#00000000",
 		transparent: true,
-		fps: { target: 60 },
+		fps: { target: 120, min: 30 },
 		banner: false,
 		render: {
 			antialias: true,

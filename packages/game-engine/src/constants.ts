@@ -14,7 +14,6 @@ export const DEFAULT_WORLD: WorldConfig = {
 };
 
 export const FISH_EDGE_INSET = 40;
-export const BASE_CAMERA_WIDTH = 1920;
 export const TURTLE_FIRST_SPAWN_DELAY_MS = 300_000;
 export const TURTLE_SPAWN_INTERVAL_MIN_MS = 270_000;
 export const TURTLE_SPAWN_INTERVAL_MAX_MS = 330_000;
@@ -25,15 +24,14 @@ export const RESPAWN_SHIELD_DURATION_MS = 5_000;
 export const EXP_PER_LEVEL = 80;
 export const MAX_LEVEL = 50;
 
+/** Swim box = full world (food already uses full width). */
 export function fishHorizontalBounds(
 	worldWidth: number,
 	inset: number,
 ): { minX: number; maxX: number } {
-	const visibleWidth = Math.min(worldWidth, BASE_CAMERA_WIDTH);
-	const edge = (worldWidth - visibleWidth) * 0.5;
 	return {
-		minX: edge + inset,
-		maxX: edge + visibleWidth - inset,
+		minX: inset,
+		maxX: worldWidth - inset,
 	};
 }
 

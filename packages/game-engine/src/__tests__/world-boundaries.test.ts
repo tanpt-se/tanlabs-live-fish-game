@@ -46,12 +46,14 @@ describe("world boundaries", () => {
 		engine.destroy();
 	});
 
-	it("keeps fish inside the centered base camera on a wide world", () => {
+	it("keeps fish inside the full world width", () => {
 		const engine = createEngine({ world: { fishCount: 2 } });
 		engine.dispatch({ type: "seed", fishCount: 2 });
 		const state = engine.getState() as GameState;
 		const fish = Object.values(state.fishes);
 		const bounds = fishHorizontalBounds(state.config.width, FISH_EDGE_INSET);
+		expect(bounds.minX).toBe(FISH_EDGE_INSET);
+		expect(bounds.maxX).toBe(state.config.width - FISH_EDGE_INSET);
 		fish[0]!.x = 1;
 		fish[1]!.x = state.config.width - 1;
 		for (const current of fish) {

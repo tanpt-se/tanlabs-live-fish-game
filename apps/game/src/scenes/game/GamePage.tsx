@@ -6,22 +6,22 @@ import {
 import { useLiveSession } from "@/game/systems/session/live-session";
 import { LiveFxOverlay } from "@/game/ui/LiveFxOverlay";
 import { TopLeaderboard } from "@/game/ui/TopLeaderboard";
-import { useShowToastSetting } from "@/game/ui/toast-setting";
 import "@/scenes/game/styles/game-page.css";
 import type { GameState } from "@tanlabs/types";
 import type Phaser from "phaser";
 import { useEffect, useRef } from "react";
 
-interface GamePageProps {
-	version: string;
-}
+const DEFAULT_LAYOUT = { nx: 0, ny: 0, visible: true };
 
 /** Viewer surface — full-screen responsive tank. Ops live on /admin. */
-export function GamePage({ version }: GamePageProps) {
+export function GamePage() {
 	const hostRef = useRef<HTMLDivElement>(null);
 	const gameRef = useRef<Phaser.Game | null>(null);
-	const { state, connected, setFps, subscribeRenderState } = useLiveSession();
-	const showToast = useShowToastSetting();
+	const { state, setFps, setLeaderboardLayout, subscribeRenderState } =
+		useLiveSession();
+	const layout = state.uiLayout?.leaderboard ?? DEFAULT_LAYOUT;
+	const showToast = state.uiLayout?.toastsVisible !== false;
+	const showLeaderboard = layout.visible !== false;
 
 	useEffect(() => {
 		const host = hostRef.current;
@@ -69,13 +69,13 @@ export function GamePage({ version }: GamePageProps) {
 			{showToast ? (
 				<LiveFxOverlay latest={state.eventLog[0]} log={state.eventLog} />
 			) : null}
-			<TopLeaderboard entries={state.leaderboard} />
-			<div className="game-page__status">
-				<span>v{version}</span>
-				<span className={connected ? "is-online" : "is-offline"}>
-					{connected ? "LIVE" : "RECONNECTING"}
-				</span>
-			</div>
+			{showLeaderboard ? (
+				<TopLeaderboard
+					fishes={state.fishes}
+					layout={{ nx: layout.nx, ny: layout.ny }}
+					onLayoutChange={({ nx, ny }) => setLeaderboardLayout(nx, ny)}
+				/>
+			) : null}
 		</div>
 	);
 }

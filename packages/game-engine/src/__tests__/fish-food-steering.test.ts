@@ -46,9 +46,13 @@ describe("fish food steering", () => {
 		const { state, fish, candidate, fishHash, foodHash } = setup();
 		fish.targetFoodId = candidate.id;
 		fish.vx = 100;
+		fish.vy = 0;
 		updateFishAi(state, fish, 1 / 30, fishHash, foodHash, () => 1);
-		expect(fish.vx).toBeLessThan(100);
-		expect(fish.vx).toBeGreaterThan(-100);
+		const angle = Math.atan2(fish.vy, fish.vx);
+		// Turn-rate capped: heading rotates toward left food, not a hard reverse.
+		expect(Math.abs(angle)).toBeGreaterThan(0.02);
+		expect(Math.abs(angle)).toBeLessThan(Math.PI / 2);
+		expect(fish.vx).toBeGreaterThan(0);
 	});
 
 	it("does not interrupt a locked food target to chase prey", () => {

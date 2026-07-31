@@ -7,7 +7,6 @@ Phase 3 — Cloudflare Workers + Durable Objects + D1 + R2.
 ```bash
 pnpm install
 cp apps/game/.dev.vars.example apps/game/.dev.vars
-pnpm --filter @tanlabs/game db:migrate:local
 pnpm dev
 ```
 

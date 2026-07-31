@@ -17,6 +17,7 @@ import {
 	clearExpiredFishComments,
 	createEmptyState,
 	createRng,
+	defaultUiLayout,
 	focusCameraOnPlayerFish,
 	grantFishShield,
 	pushLog,
@@ -72,6 +73,28 @@ function migrateLegacyWideWorld(state: GameState): void {
 	if (state.turtle) state.turtle.x *= scaleX;
 }
 
+function clampUnit(value: number): number {
+	if (!Number.isFinite(value)) return 0;
+	return Math.min(1, Math.max(0, value));
+}
+
+function ensureUiLayout(state: GameState): void {
+	const defaults = defaultUiLayout();
+	const layout = state.uiLayout?.leaderboard;
+	state.uiLayout = {
+		leaderboard: {
+			nx: clampUnit(
+				layout && Number.isFinite(layout.nx) ? layout.nx : defaults.leaderboard.nx,
+			),
+			ny: clampUnit(
+				layout && Number.isFinite(layout.ny) ? layout.ny : defaults.leaderboard.ny,
+			),
+			visible: layout?.visible !== false,
+		},
+		toastsVisible: state.uiLayout?.toastsVisible !== false,
+	};
+}
+
 export interface GameEngine {
 	dispatch(event: GameEvent): void;
 	getState(): Readonly<GameState>;
@@ -118,6 +141,7 @@ export function createEngine(options: CreateEngineOptions = {}): GameEngine {
 		? structuredClone(options.initialState)
 		: createEmptyState(options.world);
 	if (options.initialState) migrateLegacyWideWorld(state);
+	ensureUiLayout(state);
 	if (!Number.isSafeInteger(state.nextEntityId) || state.nextEntityId < 1) {
 		const ids = [
 			...Object.keys(state.fishes),
@@ -156,7 +180,9 @@ export function createEngine(options: CreateEngineOptions = {}): GameEngine {
 	const players = options.players ?? [];
 	const now = options.now ?? Date.now;
 	let destroyed = false;
-	let lastLeaderboardAt = state.timeMs;
+	/** HUD reads live scores from fishes; board array only needs periodic refresh. */
+	const LEADERBOARD_REBUILD_MS = 125;
+	let lastLeaderboardMs = Number.NEGATIVE_INFINITY;
 
 	function notify(): void {
 		for (const listener of listeners) listener(state);
@@ -222,8 +248,8 @@ export function createEngine(options: CreateEngineOptions = {}): GameEngine {
 		pruneDeadFood(state);
 		recount(state);
 		maintainFoodPopulation(state, foodTemplates, rng);
-		if (state.timeMs - lastLeaderboardAt >= 250) {
-			lastLeaderboardAt = state.timeMs;
+		if (state.timeMs - lastLeaderboardMs >= LEADERBOARD_REBUILD_MS) {
+			lastLeaderboardMs = state.timeMs;
 			rebuildLeaderboard(state);
 		}
 	}
@@ -346,6 +372,35 @@ export function createEngine(options: CreateEngineOptions = {}): GameEngine {
 				break;
 			case "tick":
 				step(event.dtMs);
+				notify();
+				break;
+			case "setLeaderboardLayout":
+				ensureUiLayout(state);
+				state.uiLayout = {
+					...state.uiLayout,
+					leaderboard: {
+						...state.uiLayout.leaderboard,
+						nx: clampUnit(event.nx),
+						ny: clampUnit(event.ny),
+					},
+				};
+				notify();
+				break;
+			case "setUiVisibility":
+				ensureUiLayout(state);
+				state.uiLayout = {
+					leaderboard: {
+						...state.uiLayout.leaderboard,
+						visible:
+							event.leaderboardVisible == null
+								? state.uiLayout.leaderboard.visible
+								: event.leaderboardVisible,
+					},
+					toastsVisible:
+						event.toastsVisible == null
+							? state.uiLayout.toastsVisible
+							: event.toastsVisible,
+				};
 				notify();
 				break;
 			case "admin":
@@ -517,12 +572,14 @@ export function createEngine(options: CreateEngineOptions = {}): GameEngine {
 				break;
 			}
 			case "reset": {
+				const previousLayout = state.uiLayout;
 				const baseCount = Math.max(1, players.length || 10);
 				const next = createEmptyState({
 					...state.config,
 					fishCount: baseCount,
 				});
 				Object.assign(state, next);
+				state.uiLayout = previousLayout ?? defaultUiLayout();
 				seedWorld(state, players, baseCount, rng);
 				scheduleTurtleSpawn(state, rng, TURTLE_FIRST_SPAWN_DELAY_MS);
 				pushLog(state, "join", "World reset", undefined);

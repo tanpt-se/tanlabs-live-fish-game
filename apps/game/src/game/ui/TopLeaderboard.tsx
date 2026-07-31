@@ -1,80 +1,123 @@
 import "@/game/ui/styles/top-leaderboard.css";
-import type { LeaderboardEntry } from "@tanlabs/types";
+import type { Fish, NormalizedPanelPosition } from "@tanlabs/types";
 import {
 	type PointerEvent as ReactPointerEvent,
-	useEffect,
 	useLayoutEffect,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
-import { topLeaderboardEntries } from "./leaderboard-model";
+import { formatBoardScore } from "./format-board-score";
+import {
+	fishesBoardSignature,
+	type RankedLeaderboardEntry,
+	topLeaderboardFromFishes,
+} from "./leaderboard-model";
 import {
 	clampLeaderboardPosition,
+	denormalizeLeaderboardPosition,
+	normalizeLeaderboardPosition,
 	type LeaderboardPosition,
 } from "./leaderboard-position";
 
 interface TopLeaderboardProps {
-	entries: readonly LeaderboardEntry[];
+	fishes: Readonly<Record<string, Fish>>;
+	layout: NormalizedPanelPosition;
+	onLayoutChange: (layout: NormalizedPanelPosition) => void;
 }
 
-const POSITION_KEY = "tanlabs.top-leaderboard-position";
+const DRAG_THRESHOLD_PX = 4;
+const BOARD_NAME_MAX_CHARS = 20;
 
-function savedPosition(): LeaderboardPosition {
-	try {
-		const value = JSON.parse(localStorage.getItem(POSITION_KEY) ?? "");
-		if (Number.isFinite(value?.x) && Number.isFinite(value?.y)) {
-			return { x: value.x, y: value.y };
-		}
-	} catch {
-		return { x: 0, y: 0 };
+function truncateBoardName(name: string): string {
+	const trimmed = name.trim();
+	const chars = Array.from(trimmed);
+	if (chars.length <= BOARD_NAME_MAX_CHARS) return trimmed;
+	return `${chars.slice(0, BOARD_NAME_MAX_CHARS - 1).join("")}…`;
+}
+
+function containerSize(panel: HTMLElement): { width: number; height: number } {
+	const parent = panel.offsetParent as HTMLElement | null;
+	if (parent) {
+		return { width: parent.clientWidth, height: parent.clientHeight };
 	}
-	return { x: 0, y: 0 };
+	return { width: window.innerWidth, height: window.innerHeight };
 }
 
-function clampToViewport(
-	panel: HTMLElement,
-	position: LeaderboardPosition,
-	origin: LeaderboardPosition,
-): LeaderboardPosition {
-	return clampLeaderboardPosition(
-		position,
-		{ width: panel.offsetWidth, height: panel.offsetHeight },
-		{ width: window.innerWidth, height: window.innerHeight },
-		origin,
-	);
+function panelSize(panel: HTMLElement) {
+	return { width: panel.offsetWidth, height: panel.offsetHeight };
 }
 
-export function TopLeaderboard({ entries }: TopLeaderboardProps) {
-	const ranked = useMemo(() => topLeaderboardEntries(entries), [entries]);
+export function TopLeaderboard({
+	fishes,
+	layout,
+	onLayoutChange,
+}: TopLeaderboardProps) {
+	// Score fingerprint: skip top-N rebuild when HUD tick only moved positions.
+	const boardCacheRef = useRef<{
+		sig: string;
+		ranked: RankedLeaderboardEntry[];
+	}>({ sig: "", ranked: [] });
+	const boardSig = fishesBoardSignature(fishes);
+	if (boardSig !== boardCacheRef.current.sig) {
+		boardCacheRef.current = {
+			sig: boardSig,
+			ranked: topLeaderboardFromFishes(fishes),
+		};
+	}
+	const ranked = boardCacheRef.current.ranked;
 	const panelRef = useRef<HTMLElement>(null);
 	const rowsRef = useRef(new Map<string, HTMLLIElement>());
+	const expRefs = useRef(new Map<string, HTMLElement>());
 	const positionsRef = useRef(new Map<string, number>());
 	const ranksRef = useRef(new Map<string, number>());
+	const expValuesRef = useRef(new Map<string, number>());
 	const animationsRef = useRef(new Map<string, Animation>());
-	const [position, setPosition] = useState(savedPosition);
+	const scoreAnimationsRef = useRef(new Map<string, Animation>());
+	const draggingRef = useRef(false);
+	const positionRef = useRef<LeaderboardPosition>({ left: 8, top: 8 });
+	const [position, setPosition] = useState<LeaderboardPosition>({
+		left: 8,
+		top: 8,
+	});
 	const [dragging, setDragging] = useState(false);
 	const dragRef = useRef<{
 		pointerId: number;
 		startX: number;
 		startY: number;
-		position: LeaderboardPosition;
 		origin: LeaderboardPosition;
+		moved: boolean;
 	} | null>(null);
+
+	const commitPosition = (next: LeaderboardPosition) => {
+		positionRef.current = next;
+		setPosition(next);
+	};
+
+	const applyRemoteLayout = () => {
+		const panel = panelRef.current;
+		if (!panel || draggingRef.current) return;
+		commitPosition(
+			denormalizeLeaderboardPosition(
+				layout,
+				panelSize(panel),
+				containerSize(panel),
+			),
+		);
+	};
 
 	const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
 		if (event.button !== 0) return;
 		const panel = panelRef.current;
 		if (!panel) return;
-		const rect = panel.getBoundingClientRect();
 		dragRef.current = {
 			pointerId: event.pointerId,
 			startX: event.clientX,
 			startY: event.clientY,
-			position,
-			origin: { x: rect.left - position.x, y: rect.top - position.y },
+			origin: positionRef.current,
+			moved: false,
 		};
 		panel.setPointerCapture(event.pointerId);
+		draggingRef.current = true;
 		setDragging(true);
 	};
 
@@ -82,14 +125,23 @@ export function TopLeaderboard({ entries }: TopLeaderboardProps) {
 		const drag = dragRef.current;
 		const panel = panelRef.current;
 		if (!drag || !panel || drag.pointerId !== event.pointerId) return;
-		setPosition(
-			clampToViewport(
-				panel,
+		const dx = event.clientX - drag.startX;
+		const dy = event.clientY - drag.startY;
+		if (
+			!drag.moved &&
+			dx * dx + dy * dy < DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX
+		) {
+			return;
+		}
+		drag.moved = true;
+		commitPosition(
+			clampLeaderboardPosition(
 				{
-					x: drag.position.x + event.clientX - drag.startX,
-					y: drag.position.y + event.clientY - drag.startY,
+					left: drag.origin.left + dx,
+					top: drag.origin.top + dy,
 				},
-				drag.origin,
+				panelSize(panel),
+				containerSize(panel),
 			),
 		);
 	};
@@ -102,34 +154,31 @@ export function TopLeaderboard({ entries }: TopLeaderboardProps) {
 			panel.releasePointerCapture(event.pointerId);
 		}
 		dragRef.current = null;
+		draggingRef.current = false;
 		setDragging(false);
+
+		if (!panel || !drag.moved) return;
+		const next = clampLeaderboardPosition(
+			positionRef.current,
+			panelSize(panel),
+			containerSize(panel),
+		);
+		commitPosition(next);
+		onLayoutChange(
+			normalizeLeaderboardPosition(next, panelSize(panel), containerSize(panel)),
+		);
 	};
 
-	useEffect(() => {
-		try {
-			localStorage.setItem(POSITION_KEY, JSON.stringify(position));
-		} catch {
-			return;
-		}
-	}, [position]);
+	useLayoutEffect(() => {
+		applyRemoteLayout();
+	}, [layout.nx, layout.ny]);
 
 	useLayoutEffect(() => {
-		const handleResize = () => {
-			const panel = panelRef.current;
-			if (!panel) return;
-			setPosition((current) => {
-				const rect = panel.getBoundingClientRect();
-				const origin = {
-					x: rect.left - current.x,
-					y: rect.top - current.y,
-				};
-				return clampToViewport(panel, current, origin);
-			});
-		};
+		const handleResize = () => applyRemoteLayout();
 		handleResize();
 		window.addEventListener("resize", handleResize);
 		return () => window.removeEventListener("resize", handleResize);
-	}, []);
+	}, [layout.nx, layout.ny]);
 
 	useLayoutEffect(() => {
 		const nextPositions = new Map<string, number>();
@@ -144,22 +193,54 @@ export function TopLeaderboard({ entries }: TopLeaderboardProps) {
 			animation.cancel();
 			animationsRef.current.delete(playerId);
 		}
+		for (const [playerId, animation] of scoreAnimationsRef.current) {
+			if (activeIds.has(playerId)) continue;
+			animation.cancel();
+			scoreAnimationsRef.current.delete(playerId);
+		}
 
 		for (const item of ranked) {
+			const previousExp = expValuesRef.current.get(item.playerId);
+			expValuesRef.current.set(item.playerId, item.exp);
+			const scoreEl = expRefs.current.get(item.playerId);
+			if (
+				!reducedMotion &&
+				scoreEl?.animate &&
+				previousExp != null &&
+				item.exp > previousExp
+			) {
+				scoreAnimationsRef.current.get(item.playerId)?.cancel();
+				const scoreAnim = scoreEl.animate(
+					[
+						{ transform: "scale(1)" },
+						{ transform: "scale(1.34)" },
+						{ transform: "scale(1)" },
+					],
+					{
+						duration: 320,
+						easing: "cubic-bezier(0.22, 0.78, 0.24, 1)",
+					},
+				);
+				scoreAnimationsRef.current.set(item.playerId, scoreAnim);
+				scoreAnim.addEventListener(
+					"finish",
+					() => {
+						if (scoreAnimationsRef.current.get(item.playerId) === scoreAnim) {
+							scoreAnimationsRef.current.delete(item.playerId);
+						}
+					},
+					{ once: true },
+				);
+			}
+
 			const row = rowsRef.current.get(item.playerId);
 			if (!row) continue;
 			const top = row.offsetTop;
 			nextPositions.set(item.playerId, top);
 			nextRanks.set(item.playerId, item.rank);
 			const previousTop = positionsRef.current.get(item.playerId);
-			const previousRank = ranksRef.current.get(item.playerId);
 			const offset = previousTop == null ? 0 : previousTop - top;
-			if (
-				reducedMotion ||
-				previousRank === item.rank ||
-				Math.abs(offset) < 1 ||
-				!row.animate
-			) {
+			if (reducedMotion || Math.abs(offset) < 1 || !row.animate) {
 				continue;
 			}
 			animationsRef.current.get(item.playerId)?.cancel();
@@ -185,17 +266,26 @@ export function TopLeaderboard({ entries }: TopLeaderboardProps) {
 			);
 		}
 
+		for (const playerId of [...expValuesRef.current.keys()]) {
+			if (!activeIds.has(playerId)) expValuesRef.current.delete(playerId);
+		}
+
 		positionsRef.current = nextPositions;
 		ranksRef.current = nextRanks;
 	}, [ranked]);
 
 	useLayoutEffect(() => {
 		const animations = animationsRef.current;
+		const scoreAnimations = scoreAnimationsRef.current;
 		return () => {
 			for (const animation of animations.values()) {
 				animation.cancel();
 			}
 			animations.clear();
+			for (const animation of scoreAnimations.values()) {
+				animation.cancel();
+			}
+			scoreAnimations.clear();
 		};
 	}, []);
 
@@ -203,12 +293,12 @@ export function TopLeaderboard({ entries }: TopLeaderboardProps) {
 		<section
 			ref={panelRef}
 			className={`top-leaderboard${dragging ? " top-leaderboard--dragging" : ""}`}
-			aria-label="Top 10 leaderboard, kéo để di chuyển"
+			aria-label="Top 5 leaderboard, kéo để di chuyển"
 			onPointerDown={handlePointerDown}
 			onPointerMove={handlePointerMove}
 			onPointerUp={stopDragging}
 			onPointerCancel={stopDragging}
-			style={{ transform: `translate3d(${position.x}px, ${position.y}px, 0)` }}
+			style={{ left: position.left, top: position.top }}
 		>
 			<ol className="top-leaderboard__list">
 				{ranked.map((item) => (
@@ -221,10 +311,18 @@ export function TopLeaderboard({ entries }: TopLeaderboardProps) {
 						className={`top-leaderboard__row top-leaderboard__row--${Math.min(item.rank, 4)}`}
 					>
 						<span className="top-leaderboard__rank">{item.rank}</span>
-						<strong className="top-leaderboard__exp">
-							{item.exp.toLocaleString("vi-VN")}
+						<span className="top-leaderboard__name">
+							{truncateBoardName(item.username)}
+						</span>
+						<strong
+							ref={(node) => {
+								if (node) expRefs.current.set(item.playerId, node);
+								else expRefs.current.delete(item.playerId);
+							}}
+							className="top-leaderboard__exp"
+						>
+							{formatBoardScore(item.exp)}
 						</strong>
-						<span className="top-leaderboard__name">{item.username}</span>
 					</li>
 				))}
 			</ol>

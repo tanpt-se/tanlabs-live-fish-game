@@ -2,26 +2,25 @@
 	pointer-events: auto;
 	position: absolute;
 	z-index: 6;
-	top: max(14px, env(safe-area-inset-top, 0));
-	left: max(14px, env(safe-area-inset-left, 0));
-	width: min(306px, calc(100vw - 28px));
-	padding: 7px;
+	left: 8px;
+	top: 8px;
+	width: min(252px, calc(100% - 16px));
+	padding: 6px;
 	overflow: hidden;
-	border: 1px solid rgba(132, 220, 255, 0.18);
+	border: 1px solid rgba(132, 220, 255, 0.12);
 	border-radius: 14px;
 	background:
-		linear-gradient(145deg, rgba(10, 42, 61, 0.52), rgba(2, 17, 29, 0.4)),
-		radial-gradient(circle at 15% 0%, rgba(65, 215, 255, 0.1), transparent 45%);
+		linear-gradient(145deg, rgba(10, 42, 61, 0.28), rgba(2, 17, 29, 0.18)),
+		radial-gradient(circle at 15% 0%, rgba(65, 215, 255, 0.06), transparent 45%);
 	box-shadow:
-		0 12px 34px rgba(0, 8, 18, 0.24),
-		inset 0 1px 0 rgba(255, 255, 255, 0.06);
-	backdrop-filter: blur(8px) saturate(1.1);
+		0 10px 28px rgba(0, 8, 18, 0.14),
+		inset 0 1px 0 rgba(255, 255, 255, 0.04);
+	backdrop-filter: blur(5px) saturate(1.05);
 	color: #eefbff;
 	cursor: grab;
 	font-family: "Segoe UI", "Trebuchet MS", system-ui, sans-serif;
 	touch-action: none;
 	user-select: none;
-	will-change: transform;
 }
 
 .top-leaderboard--dragging {
@@ -35,7 +34,7 @@
 	background: linear-gradient(
 		115deg,
 		transparent 20%,
-		rgba(133, 235, 255, 0.08) 44%,
+		rgba(133, 235, 255, 0.05) 44%,
 		transparent 68%
 	);
 	content: "";
@@ -45,9 +44,9 @@
 
 .top-leaderboard__row {
 	display: grid;
-	grid-template-columns: 38px 76px minmax(0, 1fr);
+	grid-template-columns: 30px minmax(0, 1fr) 72px;
 	align-items: center;
-	column-gap: 7px;
+	column-gap: 5px;
 }
 
 .top-leaderboard__list {
@@ -65,12 +64,11 @@
 	min-height: 30px;
 	padding: 4px 7px;
 	overflow: hidden;
-	border: 1px solid rgba(157, 219, 241, 0.1);
+	border: 1px solid rgba(157, 219, 241, 0.08);
 	border-radius: 10px;
-	background: rgba(9, 34, 48, 0.42);
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+	background: rgba(9, 34, 48, 0.22);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
 	isolation: isolate;
-	will-change: transform;
 }
 
 .top-leaderboard__row::after {
@@ -93,9 +91,9 @@
 	width: 25px;
 	height: 25px;
 	place-items: center;
-	border: 1px solid rgba(176, 227, 244, 0.2);
+	border: 1px solid rgba(176, 227, 244, 0.16);
 	border-radius: 50%;
-	background: rgba(3, 20, 31, 0.7);
+	background: rgba(3, 20, 31, 0.4);
 	color: #b9dce8;
 	font-size: 11px;
 	font-weight: 900;
@@ -103,56 +101,70 @@
 }
 
 .top-leaderboard__exp {
-	color: #c9f6ff;
+	display: block;
+	width: 100%;
+	min-width: 0;
+	overflow: hidden;
+	color: #ffffff;
 	font-size: 12px;
 	font-weight: 850;
 	font-variant-numeric: tabular-nums;
 	letter-spacing: 0.015em;
+	text-align: left;
+	transform-origin: left center;
+	text-overflow: clip;
+	white-space: nowrap;
+	text-shadow:
+		0 0 4px rgba(0, 8, 18, 0.85),
+		0 1px 3px rgba(0, 8, 18, 0.9);
 }
 
 .top-leaderboard__name {
 	overflow: hidden;
-	color: rgba(236, 249, 253, 0.86);
+	color: #ffffff;
 	font-size: 12px;
-	font-weight: 650;
+	font-weight: 700;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	text-shadow:
+		0 0 4px rgba(0, 8, 18, 0.85),
+		0 1px 3px rgba(0, 8, 18, 0.9);
 }
 
 .top-leaderboard__row--1 {
 	min-height: 44px;
 	padding-block: 7px;
-	border-color: rgba(255, 222, 103, 0.65);
+	border-color: rgba(255, 222, 103, 0.42);
 	background:
-		linear-gradient(100deg, rgba(105, 73, 10, 0.7), rgba(37, 29, 18, 0.52)),
-		rgba(9, 34, 48, 0.55);
+		linear-gradient(100deg, rgba(105, 73, 10, 0.38), rgba(37, 29, 18, 0.24)),
+		rgba(9, 34, 48, 0.22);
 	box-shadow:
-		0 0 22px rgba(255, 201, 52, 0.2),
-		inset 0 1px 0 rgba(255, 250, 210, 0.3);
+		0 0 16px rgba(255, 201, 52, 0.12),
+		inset 0 1px 0 rgba(255, 250, 210, 0.18);
 }
 
 .top-leaderboard__row--2 {
 	min-height: 40px;
 	padding-block: 6px;
-	border-color: rgba(207, 231, 244, 0.5);
+	border-color: rgba(207, 231, 244, 0.32);
 	background: linear-gradient(
 		100deg,
-		rgba(78, 105, 119, 0.58),
-		rgba(20, 36, 47, 0.5)
+		rgba(78, 105, 119, 0.3),
+		rgba(20, 36, 47, 0.22)
 	);
-	box-shadow: 0 0 18px rgba(182, 226, 244, 0.14);
+	box-shadow: 0 0 14px rgba(182, 226, 244, 0.08);
 }
 
 .top-leaderboard__row--3 {
 	min-height: 36px;
 	padding-block: 5px;
-	border-color: rgba(242, 169, 105, 0.48);
+	border-color: rgba(242, 169, 105, 0.3);
 	background: linear-gradient(
 		100deg,
-		rgba(105, 57, 29, 0.56),
-		rgba(38, 27, 25, 0.5)
+		rgba(105, 57, 29, 0.3),
+		rgba(38, 27, 25, 0.22)
 	);
-	box-shadow: 0 0 18px rgba(234, 131, 60, 0.13);
+	box-shadow: 0 0 14px rgba(234, 131, 60, 0.08);
 }
 
 .top-leaderboard__row--1::after,
@@ -259,48 +271,70 @@
 
 @media (max-width: 640px), (max-height: 680px) {
 	.top-leaderboard {
-		top: max(8px, env(safe-area-inset-top, 0));
-		left: max(8px, env(safe-area-inset-left, 0));
-		width: min(292px, calc(100vw - 16px));
-		padding: 6px;
-		border-radius: 14px;
+		width: min(188px, calc(100% - 12px));
+		padding: 4px;
+		border-radius: 10px;
+		box-shadow:
+			0 8px 20px rgba(0, 8, 18, 0.22),
+			inset 0 1px 0 rgba(255, 255, 255, 0.05);
 	}
 
 	.top-leaderboard__row {
-		grid-template-columns: 32px 66px minmax(0, 1fr);
-		column-gap: 5px;
+		grid-template-columns: 22px minmax(0, 1fr) 58px;
+		column-gap: 4px;
+		min-height: 22px;
+		padding: 2px 4px;
+		border-radius: 7px;
 	}
 
 	.top-leaderboard__list {
-		gap: 3px;
-	}
-
-	.top-leaderboard__row {
-		min-height: 29px;
-		padding: 3px 6px;
+		gap: 2px;
 	}
 
 	.top-leaderboard__row--1 {
-		min-height: 39px;
+		min-height: 26px;
+		padding-block: 3px;
 	}
 
 	.top-leaderboard__row--2 {
-		min-height: 36px;
+		min-height: 24px;
+		padding-block: 2px;
 	}
 
 	.top-leaderboard__row--3 {
-		min-height: 33px;
+		min-height: 23px;
+		padding-block: 2px;
 	}
 
 	.top-leaderboard__rank {
-		width: 22px;
-		height: 22px;
-		font-size: 10px;
+		width: 18px;
+		height: 18px;
+		font-size: 9px;
+	}
+
+	.top-leaderboard__row--1 .top-leaderboard__rank,
+	.top-leaderboard__row--2 .top-leaderboard__rank,
+	.top-leaderboard__row--3 .top-leaderboard__rank {
+		width: 18px;
+		height: 18px;
+		font-size: 9px;
 	}
 
 	.top-leaderboard__exp,
-	.top-leaderboard__name {
-		font-size: 10px;
+	.top-leaderboard__name,
+	.top-leaderboard__row--1 .top-leaderboard__exp,
+	.top-leaderboard__row--2 .top-leaderboard__exp,
+	.top-leaderboard__row--3 .top-leaderboard__exp,
+	.top-leaderboard__row--1 .top-leaderboard__name,
+	.top-leaderboard__row--2 .top-leaderboard__name,
+	.top-leaderboard__row--3 .top-leaderboard__name {
+		font-size: 9px;
+		letter-spacing: 0;
+	}
+
+	.top-leaderboard__empty {
+		padding: 10px 4px 4px;
+		font-size: 9px;
 	}
 }
 

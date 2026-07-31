@@ -36,6 +36,7 @@
 		{
 			"binding": "DB",
 			"database_name": "tanlabs-fish-db",
+			"database_id": "716db78f-ebac-4496-aebb-e736532cfd71",
 			"migrations_dir": "../worker/migrations"
 		}
 	],

@@ -1,0 +1,63 @@
+.game-page {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	min-height: 100%;
+	min-height: 100dvh;
+	overflow: hidden;
+	background: #041824;
+	padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0)
+		env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+}
+
+.game-page__canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	background: #0a3a55;
+}
+
+.game-page__canvas canvas {
+	display: block;
+	width: 100% !important;
+	height: 100% !important;
+	touch-action: none;
+	background: transparent !important;
+}
+
+.game-page__canvas canvas:not(:last-of-type) {
+	display: none !important;
+	pointer-events: none;
+}
+
+.game-page__status {
+	position: absolute;
+	top: max(12px, env(safe-area-inset-top, 0));
+	right: max(12px, env(safe-area-inset-right, 0));
+	z-index: 6;
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 6px 9px;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	border-radius: 999px;
+	background: rgba(2, 14, 24, 0.7);
+	color: rgba(255, 255, 255, 0.72);
+	font:
+		600 11px/1 system-ui,
+		sans-serif;
+	letter-spacing: 0.06em;
+}
+
+.game-page__status .is-online {
+	color: #7dffa0;
+}
+
+.game-page__status .is-offline {
+	color: #ffd166;
+}

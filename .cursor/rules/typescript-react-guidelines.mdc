@@ -1,0 +1,49 @@
+---
+description: Cursor rules for TypeScript development with React integration.
+alwaysApply: true
+---
+
+# TypeScript React Guidelines
+
+## Prefer functional components
+
+Use function components with typed props. Do not use class components.
+
+```tsx
+export function MyComponent({ title }: MyComponentProps) {
+  // ...
+}
+```
+
+## TypeScript React best practices
+
+- Define explicit TypeScript interfaces or types for props (e.g. `ButtonProps`); avoid `React.FC`
+- Use `useState` and `useEffect` for state and side effects; prefer custom hooks when logic is reusable
+- Use `React.memo` only when profiling shows a measurable benefit
+- Keep strict TypeScript enabled; prefer type inference where it stays clear
+- Keep domain types with their owning layer (`game/entities`, feature `model/`, or `shared`), not a top-level `lib/types/`
+
+## Folder structure
+
+Follow `docs/source-architecture.md` and `.cursor/rules/folder-structure.mdc`:
+
+```text
+src/react-app/
+  app/        # bootstrap, runtime, navigation state, global modals
+  scenes/     # full screens
+  content/    # catalogs & brand data
+  game/       # entities, systems, ui
+  shared/     # i18n, hooks, lib, domain-neutral ui
+```
+
+Do not create a generic `components/` directory. Feature CSS → `styles/`; feature hooks → `hooks/`.
+
+## Additional instructions
+
+1. Use `.tsx` for files with JSX; `.ts` for logic-only modules
+2. Respect strict TypeScript checks (`tsc --noEmit` must pass)
+3. Use `React.lazy` and `Suspense` for code-splitting when adding heavy routes or screens
+4. Prefer type inference for locals; be explicit for public APIs and props
+5. Add error boundaries when introducing new top-level async or fragile UI trees
+6. Follow existing naming: kebab-case files, PascalCase components, `use-*` hooks
+7. Run ESLint with TypeScript and React plugins before finishing changes

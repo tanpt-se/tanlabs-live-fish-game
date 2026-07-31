@@ -1,0 +1,34 @@
+---
+description: Feature folder layout — monorepo packages and apps/game layers
+globs: "{apps,packages}/**/*.{ts,tsx,css}"
+alwaysApply: false
+---
+
+# Folder Structure
+
+See `docs/source-architecture.md`.
+
+## Packages
+
+| Package | Role |
+|---------|------|
+| `@tanlabs/types` | `GameEvent`, entities |
+| `@tanlabs/game-engine` | Pure simulation — no Phaser/React/Hono |
+| `@tanlabs/mock` | Mock JSON + `MockEventProvider` |
+| `@tanlabs/ui` | Shared UI helpers |
+
+## apps/game layers
+
+```text
+app → scenes → content
+ |       |          |
+ |       v          v
+ +----→ game ----→ shared
+```
+
+Feature CSS under `styles/`. Feature hooks under `hooks/`.
+No generic `components/` directory.
+
+## Event rule
+
+Engine only receives `GameEvent`. New platforms add an EventProvider, not engine branches.

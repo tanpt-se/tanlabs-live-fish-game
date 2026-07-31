@@ -1,0 +1,16 @@
+{
+	"name": "@tanlabs/worker",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"dependencies": {
+		"@tanlabs/cloud": "workspace:*",
+		"@tanlabs/game-engine": "workspace:*",
+		"@tanlabs/mock": "workspace:*",
+		"@tanlabs/types": "workspace:*",
+		"hono": "4.11.1"
+	}
+}

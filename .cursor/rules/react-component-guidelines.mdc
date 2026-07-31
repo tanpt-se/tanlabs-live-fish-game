@@ -1,0 +1,36 @@
+---
+description: Cursor rules for React component creation and development.
+alwaysApply: true
+---
+
+# Cursor Rules
+
+## Whenever you need a React component
+
+1. Carefully consider the component's purpose, functionality, and design
+
+2. Think slowly, step by step, and outline your reasoning
+
+3. Check if a similar component already exists in:
+   - `src/react-app/shared/ui/` for domain-neutral primitives
+   - `src/react-app/game/ui/` for reusable game presentation
+   - `src/react-app/scenes/<name>/ui/` for scene-private presentation
+
+4. If it doesn't exist, generate a detailed prompt for the component, including:
+   - Component name and purpose
+   - Desired props and their types
+   - Any specific styling or behavior requirements
+   - Match existing UI patterns and colocated styles
+   - Request for TypeScript usage
+
+5. URL encode the prompt.
+
+6. Create a clickable link in this format:
+   [ComponentName](https://v0.dev/chat?q={encoded_prompt})
+
+7. After generating, adapt the component to fit our project structure:
+   - Follow the dependency direction documented in `docs/source-architecture.md`
+   - Import game presentation from `@/game/ui/` and domain-neutral primitives from `@/shared/ui/`
+   - Colocate scene styles under `src/react-app/scenes/<name>/styles/`
+   - Ensure it follows our existing component patterns (functional components, hooks)
+   - Add any necessary custom logic or state management

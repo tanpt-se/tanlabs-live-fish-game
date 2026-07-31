@@ -1,0 +1,91 @@
+.live-fx {
+	pointer-events: none;
+	position: absolute;
+	left: 16px;
+	bottom: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	z-index: 5;
+	max-width: min(420px, 70vw);
+}
+
+.live-fx__item {
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: rgba(6, 24, 36, 0.82);
+	border: 1px solid rgba(120, 200, 255, 0.35);
+	font-size: 13px;
+	animation: live-fx-pop 2.8s ease forwards;
+}
+
+.live-fx__item--rose,
+.live-fx__item--gift {
+	border-color: #ff7aa2;
+	color: #ffc2d4;
+}
+
+.live-fx__item--heart {
+	border-color: #ff5c7a;
+	color: #ffb3c1;
+}
+
+.live-fx__item--foodRain {
+	border-color: #9fff7a;
+	color: #d7ffc2;
+}
+
+.live-fx__item--boss {
+	border-color: #c77dff;
+	color: #e6c9ff;
+}
+
+.live-fx__item--evolution,
+.live-fx__item--levelUp {
+	border-color: #ffd166;
+	color: #ffe7a8;
+}
+
+.live-fx__item--bloodMoon {
+	border-color: #ff4444;
+	color: #ffb0b0;
+	background: rgba(60, 8, 16, 0.85);
+}
+
+.live-fx__item--kill {
+	border-color: #ff8a4c;
+	color: #ffd0b5;
+}
+
+.live-fx__item--turtle {
+	border-color: #6bcf8e;
+	color: #c8f0d4;
+}
+
+.live-fx__item--hook {
+	border-color: #ffd166;
+	color: #ffe7a8;
+}
+
+.live-fx__item--catch {
+	border-color: #ff8a4c;
+	color: #ffd0b5;
+}
+
+@keyframes live-fx-pop {
+	0% {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+	12% {
+		opacity: 1;
+		transform: translateY(0);
+	}
+	80% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}

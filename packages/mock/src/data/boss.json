@@ -1,0 +1,6 @@
+{
+	"id": "boss-kraken",
+	"name": "Mini Kraken",
+	"radius": 48,
+	"maxHp": 5000
+}

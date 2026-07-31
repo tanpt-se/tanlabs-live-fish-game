@@ -1,0 +1,4 @@
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=replace-with-a-strong-password
+ADMIN_TOKEN=replace-with-a-long-random-token
+INGEST_TOKEN=replace-with-a-different-long-random-token

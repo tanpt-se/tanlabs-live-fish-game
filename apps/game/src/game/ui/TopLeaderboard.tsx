@@ -15,8 +15,8 @@ import {
 import {
 	clampLeaderboardPosition,
 	denormalizeLeaderboardPosition,
-	normalizeLeaderboardPosition,
 	type LeaderboardPosition,
+	normalizeLeaderboardPosition,
 } from "./leaderboard-position";
 
 interface TopLeaderboardProps {
@@ -165,7 +165,11 @@ export function TopLeaderboard({
 		);
 		commitPosition(next);
 		onLayoutChange(
-			normalizeLeaderboardPosition(next, panelSize(panel), containerSize(panel)),
+			normalizeLeaderboardPosition(
+				next,
+				panelSize(panel),
+				containerSize(panel),
+			),
 		);
 	};
 

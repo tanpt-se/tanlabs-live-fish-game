@@ -11,14 +11,7 @@ describe("fishOrientationFromVelocity", () => {
 	it("keeps vertical swimming within the upright pitch limit", () => {
 		for (const facing of [-1, 1] as const) {
 			for (const vy of [-300, 300]) {
-				const pose = fishOrientationFromVelocity(
-					0,
-					vy,
-					facing,
-					40,
-					0.75,
-					0.38,
-				);
+				const pose = fishOrientationFromVelocity(0, vy, facing, 40, 0.75, 0.38);
 				expect(Math.abs(pose.pitch)).toBeLessThanOrEqual(0.38);
 				expect(pose.facing).toBe(facing);
 			}

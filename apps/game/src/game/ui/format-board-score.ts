@@ -31,8 +31,7 @@ function formatScaled(n: number): string {
 	}
 
 	const intDigits = digitCount(Math.floor(scaled));
-	const decimals =
-		suffix === " K" ? 1 : Math.max(0, 5 - intDigits);
+	const decimals = suffix === " K" ? 1 : Math.max(0, 5 - intDigits);
 	const factor = 10 ** decimals;
 	// Truncate K so 1299 → 1,2 K (not 1,3 K).
 	let display =

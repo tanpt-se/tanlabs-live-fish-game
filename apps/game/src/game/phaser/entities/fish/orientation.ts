@@ -19,8 +19,7 @@ function isSwimmingBackwards(
 	switchSpeedX: number,
 ): boolean {
 	return (
-		(facing === 1 && vx < -switchSpeedX) ||
-		(facing === -1 && vx > switchSpeedX)
+		(facing === 1 && vx < -switchSpeedX) || (facing === -1 && vx > switchSpeedX)
 	);
 }
 

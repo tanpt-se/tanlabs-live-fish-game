@@ -18,12 +18,7 @@ function entry(playerId: string, exp: number, kills = 0): LeaderboardEntry {
 	};
 }
 
-function fish(
-	id: string,
-	playerId: string,
-	exp: number,
-	kills = 0,
-): Fish {
+function fish(id: string, playerId: string, exp: number, kills = 0): Fish {
 	return {
 		id,
 		playerId,
@@ -73,7 +68,9 @@ describe("viewer leaderboard", () => {
 			},
 			5,
 		);
-		expect(ranked.map(({ playerId, exp, rank }) => [playerId, exp, rank])).toEqual([
+		expect(
+			ranked.map(({ playerId, exp, rank }) => [playerId, exp, rank]),
+		).toEqual([
 			["p2", 50, 1],
 			["p1", 40, 2],
 		]);

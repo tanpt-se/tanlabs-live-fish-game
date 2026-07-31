@@ -27,7 +27,14 @@ describe("large fish avoid threshold", () => {
 		fishHash.insert(fish.id, fish.x, fish.y);
 		fishHash.insert(peer.id, peer.x, peer.y);
 
-		updateFishAi(state, fish, 1 / 30, fishHash, new SpatialHash(100), () => 0.5);
+		updateFishAi(
+			state,
+			fish,
+			1 / 30,
+			fishHash,
+			new SpatialHash(100),
+			() => 0.5,
+		);
 		expect(fish.aiState).not.toBe("AvoidBigger");
 	});
 
@@ -54,7 +61,14 @@ describe("large fish avoid threshold", () => {
 		fishHash.insert(fish.id, fish.x, fish.y);
 		fishHash.insert(apex.id, apex.x, apex.y);
 
-		updateFishAi(state, fish, 1 / 30, fishHash, new SpatialHash(100), () => 0.5);
+		updateFishAi(
+			state,
+			fish,
+			1 / 30,
+			fishHash,
+			new SpatialHash(100),
+			() => 0.5,
+		);
 		expect(fish.aiState).toBe("AvoidBigger");
 	});
 });

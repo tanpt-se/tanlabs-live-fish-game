@@ -84,10 +84,14 @@ function ensureUiLayout(state: GameState): void {
 	state.uiLayout = {
 		leaderboard: {
 			nx: clampUnit(
-				layout && Number.isFinite(layout.nx) ? layout.nx : defaults.leaderboard.nx,
+				layout && Number.isFinite(layout.nx)
+					? layout.nx
+					: defaults.leaderboard.nx,
 			),
 			ny: clampUnit(
-				layout && Number.isFinite(layout.ny) ? layout.ny : defaults.leaderboard.ny,
+				layout && Number.isFinite(layout.ny)
+					? layout.ny
+					: defaults.leaderboard.ny,
 			),
 			visible: layout?.visible !== false,
 		},

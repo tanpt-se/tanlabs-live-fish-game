@@ -1,9 +1,5 @@
 import Phaser from "phaser";
-import {
-	FISH_NAME,
-	FISH_NAME_STYLE_REV,
-	type FishNameConfig,
-} from "./anim";
+import { FISH_NAME, FISH_NAME_STYLE_REV, type FishNameConfig } from "./anim";
 import { snapWorldToCameraPixel } from "./pixel-snap";
 
 /**
@@ -114,9 +110,15 @@ function bakeNameplate(
 ): { width: number; height: number } {
 	releaseNameTexture(scene.textures, key);
 
-	const avatarR = Math.max(3, Math.round((cfg.avatarRadius / cfg.fontPx) * fontPx));
+	const avatarR = Math.max(
+		3,
+		Math.round((cfg.avatarRadius / cfg.fontPx) * fontPx),
+	);
 	const gap = Math.max(1, Math.round((cfg.avatarGap / cfg.fontPx) * fontPx));
-	const stroke = Math.max(1, Math.round((cfg.strokeThickness / cfg.fontPx) * fontPx));
+	const stroke = Math.max(
+		1,
+		Math.round((cfg.strokeThickness / cfg.fontPx) * fontPx),
+	);
 	const font = `${cfg.fontStyle} ${fontPx}px ${cfg.fontFamily}`;
 
 	const measure = document.createElement("canvas").getContext("2d");
@@ -143,7 +145,10 @@ function bakeNameplate(
 	ctx.arc(cx, avatarCy, avatarR, 0, Math.PI * 2);
 	ctx.fillStyle = avatarColorCss(username);
 	ctx.fill();
-	ctx.lineWidth = Math.max(1, (cfg.avatarStrokeThickness / cfg.fontPx) * fontPx);
+	ctx.lineWidth = Math.max(
+		1,
+		(cfg.avatarStrokeThickness / cfg.fontPx) * fontPx,
+	);
 	ctx.strokeStyle = "#ffffff";
 	ctx.stroke();
 
@@ -242,14 +247,19 @@ export function syncFishNameplate(
 	if (!plate) return 0;
 
 	// Counter-scale: bake is screen pixels → cancel camera zoom resampling.
-	if (zoomChanged || needsBake || plate.scaleX !== scale || plate.scaleY !== scale) {
+	if (
+		zoomChanged ||
+		needsBake ||
+		plate.scaleX !== scale ||
+		plate.scaleY !== scale
+	) {
 		plate.setScale(scale);
 	}
 	plate.setAlpha(1);
 	if (!plate.visible) plate.setVisible(true);
 
 	const camera = scene.cameras.main;
-	const lift = ((cfg.offsetY / cfg.fontPx) * fontPx) * scale;
+	const lift = (cfg.offsetY / cfg.fontPx) * fontPx * scale;
 	const worldX = visual.rx;
 	const worldY = visual.ry - visual.radius - lift;
 	const x = snapWorldToCameraPixel(worldX, camera.worldView.x, zoom);

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { FISH_EDGE_INSET, fishHorizontalBounds, speedFromRadius } from "../constants";
+import {
+	FISH_EDGE_INSET,
+	fishHorizontalBounds,
+	speedFromRadius,
+} from "../constants";
 import { SpatialHash } from "../spatial/spatial-hash";
 import { createEmptyState, createFish, createPlayer } from "../state";
 import { updateFishAi } from "../systems/ai";

@@ -182,9 +182,7 @@ export class OceanScene extends Phaser.Scene {
 
 	private canPanCamera(): boolean {
 		const limits = this.cameraPanLimits();
-		return (
-			limits.maxX - limits.minX > 1 || limits.maxY - limits.minY > 1
-		);
+		return limits.maxX - limits.minX > 1 || limits.maxY - limits.minY > 1;
 	}
 
 	private cameraPanLimits(): {
